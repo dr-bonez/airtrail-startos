@@ -32,11 +32,11 @@ Use one of the Web UI's HTTPS addresses. On a plain `http://` address, including
 
 ### Set Owner Password
 
-Run it again whenever you lose the owner's password, or to change the owner's username. It replaces the password straight away if AirTrail is running, or the next time AirTrail starts if it isn't.
+Run it again whenever you lose the owner's password, or to change the owner's username. It replaces the password straight away if AirTrail is running, or the next time AirTrail starts if it isn't, and signs the owner out everywhere.
 
 ### Reset User Password
 
-When someone else can't sign in, run **Reset User Password** while AirTrail is running and pick their account. It shows their username and a new password to give them; they can change it under **Settings → Security** in AirTrail.
+When someone else can't sign in, run **Reset User Password** while AirTrail is running and pick their account. It signs them out everywhere and shows their username and a new password to give them; they can change it under **Settings → Security** in AirTrail.
 
 ### When another service asks to read your flights
 

@@ -1,18 +1,18 @@
 import { IMPOSSIBLE, VersionInfo } from '@start9labs/start-sdk'
 
 export const current = VersionInfo.of({
-  version: '3.14.0:1',
+  version: '3.15.0:0',
   releaseNotes: {
     en_US:
-      "Updated AirTrail to 3.14.0: a redesigned statistics page, a calendar feed your calendar app can subscribe to, optional aircraft photos, and imports from LogMyTrip. [Full release notes](https://github.com/johanohly/AirTrail/releases/tag/v3.14.0)\n\nFixes passwords showing in the server's process list, and memory use that creeps up while AirTrail runs.",
+      'Updated AirTrail to 3.15.0, with security fixes. It also brings a reworked flight list with upcoming and past tabs, many more filters, flight distances from tracks, profile pictures and more statistics. Set Owner Password and Reset User Password now sign the account out everywhere. [Release notes](https://github.com/johanohly/AirTrail/releases/tag/v3.15.0)',
     es_ES:
-      'AirTrail actualizado a 3.14.0: página de estadísticas rediseñada, un calendario al que tu aplicación de calendario puede suscribirse, fotos opcionales de aeronaves e importación desde LogMyTrip. [Notas completas](https://github.com/johanohly/AirTrail/releases/tag/v3.14.0)\n\nCorrige que las contraseñas aparezcan en la lista de procesos del servidor, y un uso de memoria que va creciendo mientras AirTrail está en marcha.',
+      'AirTrail actualizado a 3.15.0, con correcciones de seguridad. También trae una lista de vuelos renovada con pestañas de próximos y pasados, muchos más filtros, distancias de vuelo a partir de las trayectorias, fotos de perfil y más estadísticas. Establecer contraseña del propietario y Restablecer contraseña de usuario ahora cierran la sesión de la cuenta en todas partes. [Notas de la versión](https://github.com/johanohly/AirTrail/releases/tag/v3.15.0)',
     de_DE:
-      'AirTrail auf 3.14.0 aktualisiert: neu gestaltete Statistikseite, ein Kalender-Feed, den deine Kalender-App abonnieren kann, optionale Flugzeugfotos und Importe aus LogMyTrip. [Vollständige Versionshinweise](https://github.com/johanohly/AirTrail/releases/tag/v3.14.0)\n\nBehebt, dass Passwörter in der Prozessliste des Servers erscheinen, und einen Speicherverbrauch, der wächst, solange AirTrail läuft.',
+      'AirTrail auf 3.15.0 aktualisiert, mit Sicherheitskorrekturen. Außerdem kommen eine überarbeitete Flugliste mit Reitern für kommende und vergangene Flüge, viele weitere Filter, Flugstrecken aus aufgezeichneten Tracks, Profilbilder und mehr Statistiken hinzu. Eigentümer-Passwort festlegen und Benutzerpasswort zurücksetzen melden das Konto jetzt überall ab. [Versionshinweise](https://github.com/johanohly/AirTrail/releases/tag/v3.15.0)',
     pl_PL:
-      'Zaktualizowano AirTrail do wersji 3.14.0: przeprojektowana strona statystyk, kanał kalendarza, który może subskrybować aplikacja kalendarza, opcjonalne zdjęcia samolotów i import z LogMyTrip. [Pełne informacje o wydaniu](https://github.com/johanohly/AirTrail/releases/tag/v3.14.0)\n\nNaprawia widoczność haseł na liście procesów serwera oraz zużycie pamięci, które rośnie, gdy AirTrail działa.',
+      'Zaktualizowano AirTrail do wersji 3.15.0, z poprawkami bezpieczeństwa. Wersja przynosi też przebudowaną listę lotów z kartami nadchodzących i minionych lotów, znacznie więcej filtrów, odległości lotów wyliczane z zapisanych tras, zdjęcia profilowe i więcej statystyk. Ustaw hasło właściciela i Zresetuj hasło użytkownika wylogowują teraz konto wszędzie. [Informacje o wydaniu](https://github.com/johanohly/AirTrail/releases/tag/v3.15.0)',
     fr_FR:
-      "AirTrail mis à jour vers 3.14.0 : page de statistiques repensée, un flux de calendrier auquel votre application de calendrier peut s'abonner, photos d'avions facultatives et import depuis LogMyTrip. [Notes de version complètes](https://github.com/johanohly/AirTrail/releases/tag/v3.14.0)\n\nCorrige l'affichage des mots de passe dans la liste des processus du serveur, et une consommation de mémoire qui augmente tant qu'AirTrail tourne.",
+      'AirTrail mis à jour vers 3.15.0, avec des correctifs de sécurité. Il apporte aussi une liste des vols repensée avec des onglets pour les vols à venir et passés, beaucoup plus de filtres, des distances de vol calculées à partir des traces, des photos de profil et davantage de statistiques. Définir le mot de passe du propriétaire et Réinitialiser le mot de passe d’un utilisateur déconnectent désormais le compte partout. [Notes de version](https://github.com/johanohly/AirTrail/releases/tag/v3.15.0)',
   },
   migrations: {
     up: async ({ effects }) => {},

@@ -22,7 +22,9 @@ const hashPassword = (value) =>
 // The id format of lucia's generateId(15), which AirTrail's sign-up uses.
 const newUserId = () => {
   const chars = 'abcdefghijklmnopqrstuvwxyz0123456789'
-  return Array.from({ length: 15 }, () => chars[randomInt(chars.length)]).join('')
+  return Array.from({ length: 15 }, () => chars[randomInt(chars.length)]).join(
+    '',
+  )
 }
 
 const client = new pg.Client({
@@ -33,7 +35,9 @@ const client = new pg.Client({
 async function setOwner() {
   const {
     rows: [owner],
-  } = await client.query('SELECT id, username FROM "user" WHERE is_owner LIMIT 1')
+  } = await client.query(
+    'SELECT id, username FROM "user" WHERE is_owner LIMIT 1',
+  )
 
   if (!owner) {
     await client.query(
@@ -63,8 +67,9 @@ async function setOwner() {
       )
     }
   }
+  // Ends the account's sessions in the same statement, as AirTrail's admin.js reset does.
   await client.query(
-    'UPDATE "user" SET username = $1, password = $2 WHERE id = $3',
+    'WITH updated AS (UPDATE "user" SET username = $1, password = $2 WHERE id = $3 RETURNING id) DELETE FROM session WHERE user_id IN (SELECT id FROM updated)',
     [name, await hashPassword(password), owner.id],
   )
   console.log(`STARTOS_USERNAME=${name}`)
@@ -75,7 +80,7 @@ async function resetUser() {
   const {
     rows: [user],
   } = await client.query(
-    'UPDATE "user" SET password = $1 WHERE id = $2 AND NOT is_owner RETURNING username',
+    'WITH updated AS (UPDATE "user" SET password = $1 WHERE id = $2 AND NOT is_owner RETURNING id, username), signed_out AS (DELETE FROM session WHERE user_id IN (SELECT id FROM updated)) SELECT username FROM updated',
     [await hashPassword(password), userId],
   )
   if (!user) {
