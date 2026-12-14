@@ -39,7 +39,9 @@ export const setOwnerPassword = sdk.Action.withInput(
       'Choose the username the AirTrail owner signs in with and generate a new password for it. The first run creates the owner account.',
     ),
     warning: (await storeJson.read((s) => s.ownerPassword).const(effects))
-      ? i18n('Replaces the owner’s current password.')
+      ? i18n(
+          'Replaces the owner’s current password and signs the owner out everywhere.',
+        )
       : null,
     allowedStatuses: 'any',
     group: null,

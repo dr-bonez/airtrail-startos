@@ -34,7 +34,9 @@ export const resetUserPassword = sdk.Action.withInput(
     description: i18n(
       'Generate a new password for someone else’s AirTrail account, for when they cannot sign in.',
     ),
-    warning: i18n('Replaces that person’s current password.'),
+    warning: i18n(
+      'Replaces that person’s current password and signs them out everywhere.',
+    ),
     allowedStatuses: 'only-running',
     group: null,
     visibility: 'enabled',

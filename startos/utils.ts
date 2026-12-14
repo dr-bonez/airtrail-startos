@@ -20,7 +20,7 @@ export const UPLOADS_PATH = '/app/uploads'
 export const usernameRegex = '^[A-Za-z0-9._-]{3,20}$'
 
 export const dbMounts = sdk.Mounts.of().mountVolume({
-  volumeId: 'db',
+  volume: sdk.volumes.db,
   subpath: null,
   mountpoint: POSTGRES_PATH,
   readonly: false,
@@ -33,7 +33,7 @@ export const assetMounts = sdk.Mounts.of().mountAssets({
 
 export const appMounts = sdk.Mounts.of()
   .mountVolume({
-    volumeId: 'main',
+    volume: sdk.volumes.main,
     subpath: 'uploads',
     mountpoint: UPLOADS_PATH,
     readonly: false,

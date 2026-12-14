@@ -56,7 +56,7 @@ The actions run `accounts.mjs` in a temporary `accounts` subcontainer of the Air
 
 ## Volume and Data Layout
 
-Three volumes. Everything AirTrail stores — users, flights, tracks, roles, shares, calendar feeds, API keys, settings, and the airport, airline and aircraft lists — is in PostgreSQL.
+Three volumes. Everything AirTrail stores — users and their profile pictures, flights, tracks, roles, shares, calendar feeds, API keys, settings, and the airport, airline and aircraft lists — is in PostgreSQL.
 
 | Volume    | Mount point                                   | Contents                                                                             |
 | --------- | --------------------------------------------- | ------------------------------------------------------------------------------------ |
@@ -121,7 +121,7 @@ Two actions for people, both about passwords, and three hidden ones for other se
 - **When:** first run (its task), when the owner's password is lost, or to rename the owner.
 - **Input:** the username. Later runs pre-fill the owner's current username, read from AirTrail's database while it is running.
 - **What it changes:** generates a new password and sets it, with the username, on AirTrail's owner account — there is exactly one. A different username renames the owner; one that another account already has, compared without case, is refused.
-- **While AirTrail is running** the password is applied at once and the old one stops working; sessions already signed in stay signed in. **While it is stopped** the password is stored and applied by `setup` on the next start (`ownerPasswordPending`). If another account has taken the chosen username by then, the owner keeps its old username and the log says so.
+- **While AirTrail is running** the password is applied at once, the old one stops working, and the owner is signed out of every session. **While it is stopped** the password is stored and applied by `setup` on the next start (`ownerPasswordPending`), with the same sign-out. If another account has taken the chosen username by then, the owner keeps its old username and the log says so.
 - **Cost:** a few seconds; nothing restarts.
 - **Repeat safety:** each run replaces the password.
 - **Outputs:** the username and the password.
@@ -130,7 +130,7 @@ Two actions for people, both about passwords, and three hidden ones for other se
 
 - **When:** someone other than the owner cannot sign in. Administrators in AirTrail can edit other people's accounts but not their passwords.
 - **Input:** the account, chosen from every account except the owner's. The list is read from AirTrail's database, so the action is offered only while AirTrail runs.
-- **What it changes:** generates a new password and sets it on that account. The old password stops working; sessions already signed in stay signed in. For an account that signs in through OIDC only, it adds a password it did not have.
+- **What it changes:** generates a new password and sets it on that account. The old password stops working, and the account is signed out of every session. For an account that signs in through OIDC only, it adds a password it did not have.
 - **Cost:** a few seconds; nothing restarts.
 - **Repeat safety:** each run replaces that account's password.
 - **Outputs:** the account's username and the new password, to hand to that person; they can change it under **Settings → Security** in AirTrail.
@@ -178,7 +178,7 @@ Four log lines look like faults and are not:
 
 The database is dumped, not copied: `sdk.Backups.withPgDump` runs `pg_dump` of the `airtrail` database, and restore creates a fresh cluster and replays the dump. The `startos` and `main` volumes are copied as they are.
 
-- **Included:** every user, flight, track, share, calendar feed, API key and setting (database), the airline icons (`main`), and `store.json` with the database password and the owner's credentials.
+- **Included:** every user, profile picture, flight, track, share, calendar feed, API key and setting (database), the airline icons (`main`), and `store.json` with the database password and the owner's credentials.
 - **Excluded:** nothing.
 - **After a restore:** nothing to redo. The owner's password is whatever it was when the backup was taken.
 
