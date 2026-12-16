@@ -28,7 +28,7 @@
 
 ### Sign in over HTTPS
 
-Use one of the Web UI's HTTPS addresses. On a plain `http://` address, including an `http` onion address, AirTrail refuses the sign-in with "Cross-site POST form submissions are forbidden".
+Use one of the Web UI's HTTPS addresses. On a plain `http://` address, including an `http` onion address, AirTrail refuses the sign-in with "This address doesn't match AirTrail's ORIGIN".
 
 ### Set Owner Password
 

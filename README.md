@@ -96,7 +96,7 @@ One interface. The web app, the REST API (`/api/v1`), the MCP endpoint (`/api/mc
 
 **Every HTTPS address works without configuration.** Upstream requires `ORIGIN` to be the single URL users open, and rejects form posts — sign-in among them — whose `Origin` differs. With `ORIGIN` unset, AirTrail takes each request's origin from `X-Forwarded-Proto` (`https` when absent) and the `Host` header, so the check compares against whatever address the browser used. StartOS adds `X-Forwarded-Proto: https` and `X-Forwarded-For` to every HTTPS request, and strips any a client sends.
 
-- **Plain-HTTP addresses cannot sign in.** The origin AirTrail computes is always `https://`, so a form posted from an `http://` page — an `http` onion address, for one — is refused with `403 Cross-site POST form submissions are forbidden`. Pages load; signing in and saving forms fail.
+- **Plain-HTTP addresses cannot sign in.** The origin AirTrail computes is always `https://`, so a form posted from an `http://` page — an `http` onion address, for one — is refused with `403 This address doesn't match AirTrail's ORIGIN (https://…)`. Pages load; signing in and saving forms fail. The log suggests setting `ORIGIN`; don't, since that breaks every other address.
 - **Login is rate limited per client:** 10 attempts a minute per address, 5 per address and username, keyed on `X-Forwarded-For`. Requests without that header — from another service on the server, for instance — are not limited.
 - **OIDC sign-in** sends the identity provider the address the user signed in from, plus `/login`, as its redirect URI; register each address people use.
 
@@ -110,7 +110,7 @@ Nothing about the owner account is left to whoever opens the address first.
 2. The critical **Set Owner Password** task blocks the first start. It asks for the owner's username, generates the password, and shows both.
 3. The first start runs every migration, then `setup` creates the owner with that username before AirTrail itself starts. AirTrail then downloads its airport, airline and aircraft data and airline icons, and only then opens its port.
 
-The first start takes under a minute on a small x86 server with a good connection; later starts take seconds. Without internet access the first start cannot finish: AirTrail exits when the airport download fails, and StartOS keeps starting it again, at most 30 seconds apart.
+The first start takes under a minute on a small x86 server with a good connection; later starts take seconds. Without internet access AirTrail still starts, but with no airports, airlines or aircraft; it downloads them again on its next start, so restart it once the server can reach GitHub.
 
 ## Actions
 
@@ -166,7 +166,7 @@ One check is shown. The database check is hidden.
 | ------------- | -------------------------------------------------------------------------------- | ----- |
 | Web Interface | Port 3000 is listening — AirTrail opens it only after loading its reference data | 5 min |
 
-- **Not ready past its grace period on a first start:** the airport download is failing — the log shows `Failed to fetch airport source CSV` or a network error, and the server restarting. It succeeds once the server can reach GitHub.
+- **No airports or airlines after the first start:** the download failed — the log shows `Error loading airports` or `Initial sync could not download airline or aircraft data`. Restart AirTrail once the server can reach GitHub.
 - **Failing after it was ready:** the server stopped; the log says why. A failing `setup` (a migration error, or the database not answering) stops the chain before AirTrail starts, and shows in the log above AirTrail's own lines.
 
 Four log lines look like faults and are not:

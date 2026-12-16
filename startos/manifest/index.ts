@@ -13,7 +13,7 @@ export const manifest = setupManifest({
   volumes: ['startos', 'main', 'db'],
   images: {
     airtrail: {
-      source: { dockerTag: 'johly/airtrail:v3.15.0' },
+      source: { dockerTag: 'johly/airtrail:v3.15.1' },
       arch: ['x86_64', 'aarch64'],
     },
     postgres: {
