@@ -13,6 +13,7 @@ import {
   sqlOn,
   uiPort,
   withDependentKeyLock,
+  withOwnerPasswordLock,
 } from './utils'
 
 export const main = sdk.setupMain(async ({ effects }) => {
@@ -25,17 +26,14 @@ export const main = sdk.setupMain(async ({ effects }) => {
     throw new Error('store.json is missing its generated database password')
   }
 
-  // Read once: Set Owner Password applies a password itself while the database is up.
   const owner = await storeJson
-    .read((s) => ({
-      username: s.ownerUsername,
-      password: s.ownerPassword,
-      pending: s.ownerPasswordPending,
-    }))
+    .read((s) => ({ username: s.ownerUsername, password: s.ownerPassword }))
     .once()
   if (!owner?.username || !owner.password) {
     throw new Error('No owner account has been set up')
   }
+  // The pending password setup applied in this run, for owner-applied to clear.
+  let applied: string | undefined
 
   const env = appEnv(postgresPassword)
 
@@ -83,34 +81,56 @@ export const main = sdk.setupMain(async ({ effects }) => {
         },
         requires: [],
       })
+      .addOneshot('migrate', {
+        subcontainer: appSub,
+        exec: { command: ['node', 'docker/migrate.js'], cwd: '/app', env },
+        requires: ['postgres'],
+      })
+      // Reads the store when it runs, under the lock Set Owner Password takes, so neither overwrites the other.
       .addOneshot('setup', {
         subcontainer: appSub,
         exec: {
-          command: [
-            'sh',
-            '-c',
-            'node docker/migrate.js && node "$1"',
-            'setup',
-            `${ASSETS_PATH}/accounts.mjs`,
-          ],
-          cwd: '/app',
-          env: {
-            ...env,
-            STARTOS_TASK: 'set-owner',
-            STARTOS_USERNAME: owner.username,
-            STARTOS_PASSWORD: owner.password,
-            STARTOS_APPLY: owner.pending ? 'true' : 'false',
-          },
+          fn: (sub) =>
+            withOwnerPasswordLock(async () => {
+              const s = await storeJson.read().once()
+              applied = s?.ownerPasswordPending ? s.ownerPassword : undefined
+              const res = await sub.exec(
+                ['node', `${ASSETS_PATH}/accounts.mjs`],
+                {
+                  cwd: '/app',
+                  env: {
+                    ...env,
+                    STARTOS_TASK: 'set-owner',
+                    STARTOS_USERNAME: s?.ownerUsername,
+                    STARTOS_PASSWORD: s?.ownerPassword,
+                    STARTOS_APPLY: applied ? 'true' : 'false',
+                  },
+                },
+              )
+              if (res.stdout.toString()) console.log(res.stdout.toString())
+              if (res.stderr.toString()) console.error(res.stderr.toString())
+              if (res.exitCode !== 0) {
+                throw new Error(`accounts.mjs exited with ${res.exitCode}`)
+              }
+              return null
+            }),
         },
-        requires: ['postgres'],
+        requires: ['migrate'],
       })
       .addOneshot('owner-applied', {
         subcontainer: null,
         exec: {
           fn: async () => {
-            const stored = await storeJson.read((s) => s.ownerPassword).once()
-            if (owner.pending && stored === owner.password) {
-              await storeJson.merge(effects, { ownerPasswordPending: false })
+            if (applied) {
+              await storeJson.update(effects, (s) =>
+                s && s.ownerPassword === applied
+                  ? {
+                      ...s,
+                      dependentKeys: s.dependentKeys ?? [],
+                      ownerPasswordPending: false,
+                    }
+                  : null,
+              )
             }
             return null
           },
@@ -154,7 +174,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
         ready: {
           display: i18n('Web Interface'),
           gracePeriod: 300_000,
-          // AirTrail opens its port only after loading its airport data.
+          // AirTrail opens its port only after its first data download, finished or failed.
           fn: () =>
             sdk.healthCheck.checkPortListening(effects, uiPort, {
               successMessage: i18n('The web interface is ready'),

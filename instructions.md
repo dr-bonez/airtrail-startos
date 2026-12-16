@@ -19,7 +19,7 @@
 ## Getting set up
 
 1. Run **Set Owner Password**, the task on AirTrail's page. Choose the username you will sign in with. The action shows that username and a new password; keep the password somewhere safe.
-2. Start AirTrail. On its first start it downloads the world's airports and airline data, which takes a minute or so, before the **Web UI** opens.
+2. Start AirTrail. On its first start it downloads the world's airports and airline data, which takes a minute or so, before the **Web UI** opens. If the server can't reach the internet then, the **Web UI** opens without that data; restart AirTrail once it's online to download it.
 3. Open the **Web UI** and sign in as the owner.
 4. Add your flights, or import them from another tracker under **Settings → Import**.
 5. To give someone their own account, open **Settings → Users** and click **Add user**.
@@ -28,7 +28,7 @@
 
 ### Sign in over HTTPS
 
-Use one of the Web UI's HTTPS addresses. On a plain `http://` address, including an `http` onion address, AirTrail refuses the sign-in with "Cross-site POST form submissions are forbidden".
+Use one of the Web UI's HTTPS addresses. On a plain `http://` address, including an `http` onion address, AirTrail refuses the sign-in with "This address doesn't match AirTrail's ORIGIN".
 
 ### Set Owner Password
 

@@ -1,6 +1,8 @@
 // Run by node from /app/startos; README.md § Actions describes each STARTOS_* variable.
-import { randomInt } from 'node:crypto'
+import { randomBytes, randomInt } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import { hash } from '@node-rs/argon2'
+import { argon2id } from 'hash-wasm'
 import pg from 'pg'
 
 const task = process.env.STARTOS_TASK
@@ -10,14 +12,38 @@ const password = process.env.STARTOS_PASSWORD
 const apply = process.env.STARTOS_APPLY === 'true'
 const strict = process.env.STARTOS_STRICT === 'true'
 
+// AirTrail's supportsNativeArgon2: the x64 @node-rs/argon2 build crashes without SSSE3 and SSE4.1.
+const nativeArgon2 = () => {
+  if (process.arch !== 'x64') return true
+  try {
+    const flags = readFileSync('/proc/cpuinfo', 'utf8')
+      .match(/^flags\s*:(.*)$/m)?.[1]
+      ?.trim()
+      .split(/\s+/)
+    return !flags || (flags.includes('ssse3') && flags.includes('sse4_1'))
+  } catch {
+    return true
+  }
+}
+
 // AirTrail's hashArgon2, src/lib/server/utils/hash.ts.
 const hashPassword = (value) =>
-  hash(value.normalize('NFKC'), {
-    memoryCost: 19456,
-    timeCost: 2,
-    outputLen: 32,
-    parallelism: 1,
-  })
+  nativeArgon2()
+    ? hash(value.normalize('NFKC'), {
+        memoryCost: 19456,
+        timeCost: 2,
+        outputLen: 32,
+        parallelism: 1,
+      })
+    : argon2id({
+        password: value.normalize('NFKC'),
+        salt: randomBytes(16),
+        memorySize: 19456,
+        iterations: 2,
+        hashLength: 32,
+        parallelism: 1,
+        outputType: 'encoded',
+      })
 
 // The id format of lucia's generateId(15), which AirTrail's sign-up uses.
 const newUserId = () => {

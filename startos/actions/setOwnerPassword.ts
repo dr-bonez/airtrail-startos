@@ -7,6 +7,7 @@ import {
   getRandomPassword,
   runAccountsScript,
   usernameRegex,
+  withOwnerPasswordLock,
 } from '../utils'
 
 const { InputSpec, Value } = sdk
@@ -67,38 +68,43 @@ export const setOwnerPassword = sdk.Action.withInput(
     }
     const password = getRandomPassword()
     let username = input.username
-    let applied = false
+    // setup takes the same lock, so its pending apply and this one never interleave.
+    const applied = await withOwnerPasswordLock(async () => {
+      let applied = false
 
-    if (store.ownerPassword) {
-      const res = await runAccountsScript(effects, postgresPassword, {
-        STARTOS_TASK: 'set-owner',
-        STARTOS_USERNAME: username,
-        STARTOS_PASSWORD: password,
-        STARTOS_APPLY: 'true',
-        STARTOS_STRICT: 'true',
+      if (store.ownerPassword) {
+        const res = await runAccountsScript(effects, postgresPassword, {
+          STARTOS_TASK: 'set-owner',
+          STARTOS_USERNAME: username,
+          STARTOS_PASSWORD: password,
+          STARTOS_APPLY: 'true',
+          STARTOS_STRICT: 'true',
+        })
+        if (res.stderr.includes('STARTOS_USERNAME_TAKEN')) {
+          throw new Error(
+            i18n('That username already belongs to another AirTrail account'),
+          )
+        }
+        if (res.exitCode === 0) {
+          username =
+            res.stdout.match(/^STARTOS_USERNAME=(.+)$/m)?.[1] ?? username
+          applied = true
+        } else if (!res.stderr.includes('STARTOS_DB_UNREACHABLE')) {
+          console.error(`accounts.mjs failed: ${res.stderr}`)
+          throw new Error(
+            i18n(
+              'AirTrail could not apply the password. The service log has the details.',
+            ),
+          )
+        }
+      }
+
+      await storeJson.merge(effects, {
+        ownerUsername: username,
+        ownerPassword: password,
+        ownerPasswordPending: !applied,
       })
-      if (res.stderr.includes('STARTOS_USERNAME_TAKEN')) {
-        throw new Error(
-          i18n('That username already belongs to another AirTrail account'),
-        )
-      }
-      if (res.exitCode === 0) {
-        username = res.stdout.match(/^STARTOS_USERNAME=(.+)$/m)?.[1] ?? username
-        applied = true
-      } else if (!res.stderr.includes('STARTOS_DB_UNREACHABLE')) {
-        console.error(`accounts.mjs failed: ${res.stderr}`)
-        throw new Error(
-          i18n(
-            'AirTrail could not apply the password. The service log has the details.',
-          ),
-        )
-      }
-    }
-
-    await storeJson.merge(effects, {
-      ownerUsername: username,
-      ownerPassword: password,
-      ownerPasswordPending: !applied,
+      return applied
     })
 
     return credentialsResult(
