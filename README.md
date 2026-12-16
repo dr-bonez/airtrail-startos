@@ -35,21 +35,22 @@
 
 ## Image and Container Runtime
 
-Two images, both used unmodified, run as two processes plus a setup step.
+Two images, both used unmodified, run as two processes plus two setup steps.
 
 | Image      | Source              | Architectures   |
 | ---------- | ------------------- | --------------- |
 | `airtrail` | `johly/airtrail`    | x86_64, aarch64 |
 | `postgres` | `postgres` (Alpine) | x86_64, aarch64 |
 
-| Subcontainer | Runs                               | Purpose                                                           |
-| ------------ | ---------------------------------- | ----------------------------------------------------------------- |
-| `postgres`   | daemon `postgres`                  | PostgreSQL, listening on `127.0.0.1` only                         |
-| `airtrail`   | oneshot `setup`, daemon `airtrail` | The app, and the step that prepares its database before it starts |
+| Subcontainer | Runs                                              | Purpose                                                           |
+| ------------ | ------------------------------------------------- | ----------------------------------------------------------------- |
+| `postgres`   | daemon `postgres`                                 | PostgreSQL, listening on `127.0.0.1` only                         |
+| `airtrail`   | oneshots `migrate` and `setup`, daemon `airtrail` | The app, and the steps that prepare its database before it starts |
 
-Start order: `postgres` → `setup` → `owner-applied` (clears the pending-password flag once `setup` has applied it) → `airtrail` and `reconcile-dependent-keys`. The last drops the keys and requests of services that are no longer installed, and forgets keys a user deleted in AirTrail.
+Start order: `postgres` → `migrate` → `setup` → `owner-applied` (clears the pending-password flag if the stored password is still the one `setup` applied) → `airtrail` and `reconcile-dependent-keys`. The last drops the keys and requests of services that are no longer installed, and forgets keys a user deleted in AirTrail.
 
-- **`setup`** runs upstream's migration runner (`node docker/migrate.js`), then `assets/accounts.mjs`, which creates the owner on an empty database and applies a password Set Owner Password could not apply itself. The script runs on the image's own Node.js and its `pg` and `@node-rs/argon2` modules, and hashes passwords with AirTrail's own Argon2 settings.
+- **`migrate`** runs upstream's migration runner (`node docker/migrate.js`).
+- **`setup`** reads `store.json` when it runs, under the same in-process lock Set Owner Password takes, and passes the owner's credentials to `assets/accounts.mjs`, which creates the owner on an empty database and applies a password Set Owner Password could not apply itself. The script runs on the image's own Node.js and its `pg`, `@node-rs/argon2` and `hash-wasm` modules, and hashes passwords with AirTrail's own Argon2 settings, in WebAssembly on x64 CPUs without SSE4.1 as AirTrail does.
 - **`airtrail`** runs upstream's entrypoint unchanged: it gives `/app/uploads` to uid 1000, drops to that user, runs the migrations again (none are pending by then), and starts the server on port 3000.
 
 The actions run `accounts.mjs` in a temporary `accounts` subcontainer of the AirTrail image, and read usernames with `psql` in a temporary `query-database` subcontainer of the PostgreSQL image.
@@ -162,12 +163,12 @@ A service that will not start and offers no Start button is waiting on this task
 
 One check is shown. The database check is hidden.
 
-| Check         | Probes                                                                           | Grace |
-| ------------- | -------------------------------------------------------------------------------- | ----- |
-| Web Interface | Port 3000 is listening — AirTrail opens it only after loading its reference data | 5 min |
+| Check         | Probes                                                                                       | Grace |
+| ------------- | -------------------------------------------------------------------------------------------- | ----- |
+| Web Interface | Port 3000 is listening — AirTrail opens it after its first data download, finished or failed | 5 min |
 
 - **No airports or airlines after the first start:** the download failed — the log shows `Error loading airports` or `Initial sync could not download airline or aircraft data`. Restart AirTrail once the server can reach GitHub.
-- **Failing after it was ready:** the server stopped; the log says why. A failing `setup` (a migration error, or the database not answering) stops the chain before AirTrail starts, and shows in the log above AirTrail's own lines.
+- **Failing after it was ready:** the server stopped; the log says why. A failing `migrate` (a migration error) or `setup` (the database not answering) stops the chain before AirTrail starts, and shows in the log above AirTrail's own lines.
 
 Four log lines look like faults and are not:
 
@@ -207,7 +208,7 @@ architectures:
   - aarch64
 subcontainers:
   - postgres
-  - airtrail # setup oneshot and the airtrail daemon
+  - airtrail # migrate and setup oneshots, and the airtrail daemon
 volumes:
   startos: store.json (host side)
   main: its uploads/ at /app/uploads

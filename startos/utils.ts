@@ -266,18 +266,21 @@ export const requesterName = (
   key: Pick<DependentKey, 'packageId' | 'label'>,
 ) => (key.label ? `${key.packageId} (${key.label})` : key.packageId)
 
-let dependentKeyQueue: Promise<void> = Promise.resolve()
-
-export function withDependentKeyLock<R>(
-  operation: () => Promise<R>,
-): Promise<R> {
-  const result = dependentKeyQueue.then(operation)
-  dependentKeyQueue = result.then(
-    () => undefined,
-    () => undefined,
-  )
-  return result
+// Runs operations one at a time; actions and main share this runtime.
+function makeLock() {
+  let queue: Promise<void> = Promise.resolve()
+  return <R>(operation: () => Promise<R>): Promise<R> => {
+    const result = queue.then(operation)
+    queue = result.then(
+      () => undefined,
+      () => undefined,
+    )
+    return result
+  }
 }
+
+export const withDependentKeyLock = makeLock()
+export const withOwnerPasswordLock = makeLock()
 
 // AirTrail stores base64(sha256(key)); requests carry the same digest in hex. Null when the account is gone.
 export async function insertDependentKey(
